@@ -94,23 +94,22 @@ export const lineAlphabet: Record<
   string,
   Array<{ x1: number; y1: number; x2: number; y2: number }>
 > = {}
-for (const letter in svgAlphabet) {
+for (const [letter, path] of Object.entries(svgAlphabet)) {
   lineAlphabet[letter] = []
-  const segs = (svgAlphabet as any)[letter]
-    .split("M")
-    .slice(1)
-    .map((seg: any) =>
-      seg.split("L").map((pr: any) => pr.trim().split(" ").map(parseFloat)),
-    )
-  for (const seg of segs) {
-    for (let i = 0; i < seg.length - 1; i++) {
+  for (const moveSegment of path.split("M").slice(1)) {
+    const points: Array<[number, number]> = []
+    for (const rawPoint of moveSegment.split("L")) {
+      const [rawX, rawY] = rawPoint.trim().split(/\s+/)
+      points.push([Number.parseFloat(rawX), Number.parseFloat(rawY)])
+    }
+    for (let i = 0; i < points.length - 1; i++) {
+      const x1 = points[i][0]
+      const y1 = 1 - points[i][1]
+      const x2 = points[i + 1][0]
+      const y2 = 1 - points[i + 1][1]
+      if (x1 === x2 && y1 === y2) continue
       // We also flip the y axis to make it cartesian here
-      lineAlphabet[letter].push({
-        x1: seg[i][0],
-        y1: 1 - seg[i][1],
-        x2: seg[i + 1][0],
-        y2: 1 - seg[i + 1][1],
-      })
+      lineAlphabet[letter].push({ x1, y1, x2, y2 })
     }
   }
 }
